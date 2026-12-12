@@ -4,20 +4,28 @@ import {
   SubscribeMessage,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Injectable } from '@nestjs/common';
+import { corsOrigin, socketApiKeyMiddleware } from '../auth/api-key';
 
 @Injectable()
 @WebSocketGateway({
   cors: {
-    origin: '*',
+    origin: corsOrigin(),
     methods: ['GET', 'POST'],
   },
 })
-export class TasksGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class TasksGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer()
   server: Server;
+
+  afterInit(server: Server) {
+    server.use(socketApiKeyMiddleware);
+  }
 
   handleConnection(client: Socket) {
     console.log(`Client connected: ${client.id}`);
