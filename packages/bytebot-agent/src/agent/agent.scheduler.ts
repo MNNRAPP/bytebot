@@ -4,6 +4,7 @@ import { TasksService } from '../tasks/tasks.service';
 import { AgentProcessor } from './agent.processor';
 import { TaskStatus } from '@prisma/client';
 import { writeFile } from './agent.computer-use';
+import * as path from 'path';
 
 @Injectable()
 export class AgentScheduler implements OnModuleInit {
@@ -45,8 +46,15 @@ export class AgentScheduler implements OnModuleInit {
           `Task ID: ${task.id} has files, writing them to the desktop`,
         );
         for (const file of task.files) {
+          const fileName = path.basename(file.name);
+          if (!fileName || fileName === '.' || fileName === '..') {
+            this.logger.warn(
+              `Task ID: ${task.id} skipping file with invalid name`,
+            );
+            continue;
+          }
           await writeFile({
-            path: `/home/user/Desktop/${file.name}`,
+            path: path.join('/home/user/Desktop', fileName),
             content: file.data, // file.data is already base64 encoded in the database
           });
         }

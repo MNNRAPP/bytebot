@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { exec, spawn } from 'child_process';
 import { promisify } from 'util';
+import { constants as fsConstants } from 'fs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { NutService } from '../nut/nut.service';
@@ -21,6 +22,8 @@ import {
   WriteFileAction,
   ReadFileAction,
 } from '@bytebot/shared';
+
+const DESKTOP_DIR = '/home/user/Desktop';
 
 @Injectable()
 export class ComputerUseService {
@@ -361,45 +364,113 @@ export class ComputerUseService {
     return;
   }
 
+  /**
+   * Splits a caller-supplied path into segments below DESKTOP_DIR, rejecting
+   * anything that resolves to the desktop itself or outside it.
+   */
+  private desktopSegments(requested: unknown): string[] {
+    if (
+      typeof requested !== 'string' ||
+      requested.length === 0 ||
+      requested.includes('\0')
+    ) {
+      throw new Error('Invalid file path');
+    }
+    const resolved = path.resolve(DESKTOP_DIR, requested);
+    const relative = path.relative(DESKTOP_DIR, resolved);
+    if (
+      relative === '' ||
+      relative === '..' ||
+      relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative)
+    ) {
+      throw new Error(`File path must be inside ${DESKTOP_DIR}`);
+    }
+    return relative.split(path.sep);
+  }
+
+  /**
+   * Opens the parent directory of `segments` by walking one directory handle
+   * at a time from DESKTOP_DIR, refusing symlinks at every step. Each step is
+   * resolved through /proc/self/fd so it is relative to the handle already
+   * held, which keeps a concurrently swapped path component from redirecting
+   * the operation outside the desktop.
+   */
+  private async openDesktopParent(
+    segments: string[],
+    create: boolean,
+  ): Promise<fs.FileHandle> {
+    if (create) {
+      await fs.mkdir(DESKTOP_DIR, { recursive: true });
+    }
+    const dirFlags =
+      fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW;
+    let dir = await fs.open(DESKTOP_DIR, dirFlags);
+    try {
+      for (const segment of segments.slice(0, -1)) {
+        const next = `/proc/self/fd/${dir.fd}/${segment}`;
+        if (create) {
+          await fs
+            .mkdir(next, { mode: 0o755 })
+            .catch((error: NodeJS.ErrnoException) => {
+              if (error.code !== 'EEXIST') throw error;
+            });
+        }
+        const child = await fs.open(next, dirFlags);
+        await dir.close();
+        dir = child;
+      }
+      return dir;
+    } catch (error) {
+      await dir.close().catch(() => {});
+      throw error;
+    }
+  }
+
+  private async openDesktopFile(
+    segments: string[],
+    flags: number,
+    create: boolean,
+  ): Promise<fs.FileHandle> {
+    const parent = await this.openDesktopParent(segments, create);
+    try {
+      const name = segments[segments.length - 1];
+      const file = await fs.open(
+        `/proc/self/fd/${parent.fd}/${name}`,
+        flags | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK,
+        0o644,
+      );
+      const stat = await file.stat();
+      if (!stat.isFile()) {
+        await file.close();
+        throw new Error('Path is not a regular file');
+      }
+      return file;
+    } finally {
+      await parent.close().catch(() => {});
+    }
+  }
+
   private async writeFile(
     action: WriteFileAction,
   ): Promise<{ success: boolean; message: string }> {
     try {
-      const execAsync = promisify(exec);
-
-      // Decode base64 data
       const buffer = Buffer.from(action.data, 'base64');
 
-      // Resolve path - if relative, make it relative to user's home directory
-      let targetPath = action.path;
-      if (!path.isAbsolute(targetPath)) {
-        targetPath = path.join('/home/user/Desktop', targetPath);
-      }
+      const segments = this.desktopSegments(action.path);
+      const targetPath = path.join(DESKTOP_DIR, ...segments);
 
-      // Ensure directory exists using sudo
-      const dir = path.dirname(targetPath);
+      const file = await this.openDesktopFile(
+        segments,
+        fsConstants.O_WRONLY | fsConstants.O_CREAT,
+        true,
+      );
       try {
-        await execAsync(`sudo mkdir -p "${dir}"`);
-      } catch (error) {
-        // Directory might already exist, which is fine
-        this.logger.debug(`Directory creation: ${error.message}`);
-      }
-
-      // Write to a temporary file first
-      const tempFile = `/tmp/bytebot_temp_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-      await fs.writeFile(tempFile, buffer);
-
-      // Move the file to the target location using sudo
-      try {
-        await execAsync(`sudo cp "${tempFile}" "${targetPath}"`);
-        await execAsync(`sudo chown user:user "${targetPath}"`);
-        await execAsync(`sudo chmod 644 "${targetPath}"`);
-        // Clean up temp file
-        await fs.unlink(tempFile).catch(() => {});
-      } catch (error) {
-        // Clean up temp file on error
-        await fs.unlink(tempFile).catch(() => {});
-        throw error;
+        await file.truncate(0);
+        await file.writeFile(buffer);
+        await file.chmod(0o644);
+      } finally {
+        await file.close();
       }
 
       this.logger.log(`File written successfully to: ${targetPath}`);
@@ -425,33 +496,18 @@ export class ComputerUseService {
     message?: string;
   }> {
     try {
-      const execAsync = promisify(exec);
+      const segments = this.desktopSegments(action.path);
+      const targetPath = path.join(DESKTOP_DIR, ...segments);
 
-      // Resolve path - if relative, make it relative to user's home directory
-      let targetPath = action.path;
-      if (!path.isAbsolute(targetPath)) {
-        targetPath = path.join('/home/user/Desktop', targetPath);
-      }
-
-      // Copy file to temp location using sudo to read it
-      const tempFile = `/tmp/bytebot_read_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+      const file = await this.openDesktopFile(
+        segments,
+        fsConstants.O_RDONLY,
+        false,
+      );
 
       try {
-        // Copy the file to a temporary location we can read
-        await execAsync(`sudo cp "${targetPath}" "${tempFile}"`);
-        await execAsync(`sudo chmod 644 "${tempFile}"`);
-
-        // Read file as buffer from temp location
-        const buffer = await fs.readFile(tempFile);
-
-        // Get file stats for size using sudo
-        const { stdout: statOutput } = await execAsync(
-          `sudo stat -c "%s" "${targetPath}"`,
-        );
-        const fileSize = parseInt(statOutput.trim(), 10);
-
-        // Clean up temp file
-        await fs.unlink(tempFile).catch(() => {});
+        const buffer = await file.readFile();
+        const fileSize = buffer.length;
 
         // Convert to base64
         const base64Data = buffer.toString('base64');
@@ -491,10 +547,8 @@ export class ComputerUseService {
           size: fileSize,
           mediaType: mediaType,
         };
-      } catch (error) {
-        // Clean up temp file on error
-        await fs.unlink(tempFile).catch(() => {});
-        throw error;
+      } finally {
+        await file.close();
       }
     } catch (error) {
       this.logger.error(`Error reading file: ${error.message}`, error.stack);
