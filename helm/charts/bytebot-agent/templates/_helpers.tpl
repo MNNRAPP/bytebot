@@ -64,9 +64,9 @@ Create a default database URL
 */}}
 {{- define "bytebot-agent.databaseUrl" -}}
 {{- if .Values.postgresql.enabled }}
-{{- printf "postgresql://%s:%s@%s-postgresql:%d/%s" .Values.postgresql.auth.username .Values.postgresql.auth.password .Release.Name (.Values.postgresql.service.port | int) .Values.postgresql.auth.database }}
+{{- printf "postgresql://%s:%s@%s-postgresql:%d/%s" .Values.postgresql.auth.username (required "Set postgresql.auth.password to the database password" .Values.postgresql.auth.password) .Release.Name (.Values.postgresql.service.port | int) .Values.postgresql.auth.database }}
 {{- else if .Values.externalDatabase.host }}
-{{- printf "postgresql://%s:%s@%s:%d/%s" .Values.externalDatabase.username .Values.externalDatabase.password .Values.externalDatabase.host (.Values.externalDatabase.port | int) .Values.externalDatabase.database }}
+{{- printf "postgresql://%s:%s@%s:%d/%s" .Values.externalDatabase.username (required "Set externalDatabase.password to the database password" .Values.externalDatabase.password) .Values.externalDatabase.host (.Values.externalDatabase.port | int) .Values.externalDatabase.database }}
 {{- else }}
 {{- .Values.env.DATABASE_URL }}
 {{- end }}

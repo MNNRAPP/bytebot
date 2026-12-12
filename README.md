@@ -98,6 +98,9 @@ echo "ANTHROPIC_API_KEY=sk-ant-..." > docker/.env
 # Or: echo "OPENAI_API_KEY=sk-..." > docker/.env
 # Or: echo "GEMINI_API_KEY=..." > docker/.env
 
+# Generate a unique database password
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> docker/.env
+
 docker-compose -f docker/docker-compose.yml up -d
 
 # Open http://localhost:9992
@@ -264,8 +267,11 @@ Deploy on Kubernetes with Helm:
 git clone https://github.com/bytebot-ai/bytebot.git
 cd bytebot
 
-# Install with Helm
+# Install with Helm, using a unique database password
+DB_PASSWORD=$(openssl rand -hex 32)
 helm install bytebot ./helm \
+  --set postgresql.auth.password=$DB_PASSWORD \
+  --set bytebot-agent.externalDatabase.password=$DB_PASSWORD \
   --set agent.env.ANTHROPIC_API_KEY=sk-ant-...
 ```
 

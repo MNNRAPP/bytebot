@@ -57,6 +57,9 @@ Get your self-hosted AI desktop agent running with just three commands:
     echo "ANTHROPIC_API_KEY=your_api_key_here" > docker/.env    # For Claude
     # echo "OPENAI_API_KEY=your_api_key_here" > docker/.env     # For OpenAI
     # echo "GEMINI_API_KEY=your_api_key_here" > docker/.env     # For Gemini
+
+    # Generate a unique database password:
+    echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> docker/.env
     ```
   </Step>
 
