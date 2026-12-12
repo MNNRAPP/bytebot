@@ -62,7 +62,10 @@ spec:
         imagePullPolicy: {{ .Values.metrics.image.pullPolicy }}
         env:
         - name: DATA_SOURCE_NAME
-          value: "postgresql://{{ .Values.auth.username }}:{{ .Values.auth.password }}@localhost:5432/{{ .Values.auth.database }}?sslmode=disable"
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "postgresql.fullname" . }}-secret
+              key: data-source-name
         ports:
         - name: metrics
           containerPort: {{ .Values.metrics.service.port }}
