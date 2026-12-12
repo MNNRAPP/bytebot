@@ -1,9 +1,29 @@
 import { NextRequest } from "next/server";
+import {
+  UNAUTHORIZED_HEADERS,
+  agentAuthorizationHeader,
+  isAuthorizedUiRequest,
+} from "@/lib/agent-auth";
 
 /* -------------------------------------------------------------------- */
 /* generic proxy helper                                                 */
 /* -------------------------------------------------------------------- */
 async function proxy(req: NextRequest, path: string[]): Promise<Response> {
+  const authorized = isAuthorizedUiRequest({
+    method: req.method,
+    authorization: req.headers.get("authorization"),
+    origin: req.headers.get("origin"),
+    host: req.headers.get("host"),
+    secFetchSite: req.headers.get("sec-fetch-site"),
+  });
+  const agentAuthorization = agentAuthorizationHeader();
+  if (!authorized || !agentAuthorization) {
+    return new Response(JSON.stringify({ message: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json", ...UNAUTHORIZED_HEADERS },
+    });
+  }
+
   const BASE_URL = process.env.BYTEBOT_AGENT_BASE_URL!;
   const subPath = path.length ? path.join("/") : "";
   const url = `${BASE_URL}/${subPath}${req.nextUrl.search}`;
@@ -15,6 +35,7 @@ async function proxy(req: NextRequest, path: string[]): Promise<Response> {
     method: req.method,
     headers: {
       "Content-Type": "application/json",
+      Authorization: agentAuthorization,
       ...(cookies && { Cookie: cookies }),
     },
     body:

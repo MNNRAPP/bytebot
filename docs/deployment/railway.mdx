@@ -26,6 +26,10 @@ Railway provides a zero-ops PaaS experience with private networking and per-serv
 
 All internal traffic flows through Railway’s [private networking](https://docs.railway.com/guides/private-networking). Only `bytebot-ui` is assigned a public domain.
 
+<Warning>
+Set the same long random `BYTEBOT_AGENT_API_KEY` on **bytebot-agent** and **bytebot-ui**, and set `BYTEBOT_UI_ORIGIN` on **bytebot-agent** to the UI's public URL. The UI asks for this key (as the password; any username) before it serves pages or forwards requests, and both services reject every request while it is unset.
+</Warning>
+
 ---
 
 ## Step-by-Step Walk-through
