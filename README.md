@@ -171,15 +171,19 @@ response = requests.post('http://localhost:9991/tasks',
 
 ### Direct Desktop Control
 
+Every desktop API request must send the shared credential set in `BYTEBOT_DESKTOP_API_TOKEN` (required by the Compose files; put it in `docker/.env`).
+
 ```bash
 # Take a screenshot
 curl -X POST http://localhost:9990/computer-use \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $BYTEBOT_DESKTOP_API_TOKEN" \
   -d '{"action": "screenshot"}'
 
 # Click at specific coordinates
 curl -X POST http://localhost:9990/computer-use \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $BYTEBOT_DESKTOP_API_TOKEN" \
   -d '{"action": "click_mouse", "coordinate": [500, 300]}'
 ```
 

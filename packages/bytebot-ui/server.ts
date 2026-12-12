@@ -15,6 +15,7 @@ const port = parseInt(process.env.PORT || "9992", 10);
 // Backend URLs
 const BYTEBOT_AGENT_BASE_URL = process.env.BYTEBOT_AGENT_BASE_URL;
 const BYTEBOT_DESKTOP_VNC_URL = process.env.BYTEBOT_DESKTOP_VNC_URL;
+const BYTEBOT_DESKTOP_API_TOKEN = process.env.BYTEBOT_DESKTOP_API_TOKEN;
 
 const app = next({ dev, hostname, port });
 
@@ -24,7 +25,11 @@ app
     const handle = app.getRequestHandler();
     const nextUpgradeHandler = app.getUpgradeHandler();
 
-    const vncProxy = createProxyServer({ changeOrigin: true, ws: true });
+    const vncProxy = createProxyServer({
+      changeOrigin: true,
+      ws: true,
+      headers: { Authorization: `Bearer ${BYTEBOT_DESKTOP_API_TOKEN ?? ""}` },
+    });
 
     const expressApp = express();
     const server = createServer(expressApp);

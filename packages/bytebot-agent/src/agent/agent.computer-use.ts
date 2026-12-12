@@ -25,6 +25,13 @@ import { Logger } from '@nestjs/common';
 
 const BYTEBOT_DESKTOP_BASE_URL = process.env.BYTEBOT_DESKTOP_BASE_URL as string;
 
+function desktopHeaders(): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${process.env.BYTEBOT_DESKTOP_API_TOKEN ?? ''}`,
+  };
+}
+
 export async function handleComputerToolUse(
   block: ComputerToolUseContentBlock,
   logger: Logger,
@@ -247,7 +254,7 @@ async function moveMouse(input: { coordinates: Coordinates }): Promise<void> {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'move_mouse',
         coordinates,
@@ -271,7 +278,7 @@ async function traceMouse(input: {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'trace_mouse',
         path,
@@ -298,7 +305,7 @@ async function clickMouse(input: {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'click_mouse',
         coordinates,
@@ -326,7 +333,7 @@ async function pressMouse(input: {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'press_mouse',
         coordinates,
@@ -353,7 +360,7 @@ async function dragMouse(input: {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'drag_mouse',
         path,
@@ -381,7 +388,7 @@ async function scroll(input: {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'scroll',
         coordinates,
@@ -406,7 +413,7 @@ async function typeKeys(input: {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'type_keys',
         keys,
@@ -429,7 +436,7 @@ async function pressKeys(input: {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'press_keys',
         keys,
@@ -452,7 +459,7 @@ async function typeText(input: {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'type_text',
         text,
@@ -472,7 +479,7 @@ async function pasteText(input: { text: string }): Promise<void> {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'paste_text',
         text,
@@ -491,7 +498,7 @@ async function wait(input: { duration: number }): Promise<void> {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'wait',
         duration,
@@ -509,7 +516,7 @@ async function cursorPosition(): Promise<Coordinates> {
   try {
     const response = await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'cursor_position',
       }),
@@ -533,7 +540,7 @@ async function screenshot(): Promise<string> {
 
     const response = await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify(requestBody),
     });
 
@@ -561,7 +568,7 @@ async function application(input: { application: string }): Promise<void> {
   try {
     await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'application',
         application,
@@ -587,7 +594,7 @@ async function readFile(input: { path: string }): Promise<{
   try {
     const response = await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'read_file',
         path,
@@ -622,7 +629,7 @@ export async function writeFile(input: {
 
     const response = await fetch(`${BYTEBOT_DESKTOP_BASE_URL}/computer-use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: desktopHeaders(),
       body: JSON.stringify({
         action: 'write_file',
         path,

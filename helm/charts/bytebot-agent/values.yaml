@@ -92,3 +92,10 @@ externalDatabase:
   password: postgres
   existingSecret: ""
   existingSecretPasswordKey: ""
+
+# Shared credential the desktop API requires (BYTEBOT_DESKTOP_API_TOKEN).
+# Create the secret before installing, e.g.
+#   kubectl create secret generic bytebot-desktop-api-token --from-literal=token=<random value>
+desktopApiToken:
+  secretName: bytebot-desktop-api-token
+  secretKey: token

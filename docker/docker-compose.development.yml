@@ -17,11 +17,12 @@ services:
     container_name: bytebot-desktop
     restart: unless-stopped
     hostname: computer
-    privileged: true
     ports:
-      - "9990:9990" # bytebotd service & noVNC
+      - "127.0.0.1:9990:9990" # bytebotd service & noVNC
     environment:
       - DISPLAY=:0
+      - BYTEBOT_DESKTOP_API_TOKEN=${BYTEBOT_DESKTOP_API_TOKEN:?Set BYTEBOT_DESKTOP_API_TOKEN in docker/.env}
+      - BYTEBOT_UI_ORIGIN=${BYTEBOT_UI_ORIGIN:-http://localhost:9992}
     networks:
       - bytebot-network
 

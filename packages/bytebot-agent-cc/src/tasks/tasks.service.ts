@@ -302,7 +302,12 @@ export class TasksService {
     try {
       await fetch(
         `${this.configService.get<string>('BYTEBOT_DESKTOP_BASE_URL')}/input-tracking/stop`,
-        { method: 'POST' },
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${this.configService.get<string>('BYTEBOT_DESKTOP_API_TOKEN') ?? ''}`,
+          },
+        },
       );
     } catch (error) {
       this.logger.error('Failed to stop input tracking', error);
@@ -341,7 +346,12 @@ export class TasksService {
     try {
       await fetch(
         `${this.configService.get<string>('BYTEBOT_DESKTOP_BASE_URL')}/input-tracking/start`,
-        { method: 'POST' },
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${this.configService.get<string>('BYTEBOT_DESKTOP_API_TOKEN') ?? ''}`,
+          },
+        },
       );
     } catch (error) {
       this.logger.error('Failed to start input tracking', error);

@@ -193,6 +193,9 @@ export class AgentProcessor {
             desktop: {
               type: 'sse',
               url: `${this.BYTEBOT_DESKTOP_BASE_URL}/mcp`,
+              headers: {
+                Authorization: `Bearer ${process.env.BYTEBOT_DESKTOP_API_TOKEN ?? ''}`,
+              },
             },
           },
         },

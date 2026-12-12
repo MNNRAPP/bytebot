@@ -49,7 +49,13 @@ export class InputCaptureService {
       return;
     }
 
-    this.socket = io(baseUrl, { transports: ['websocket'] });
+    const token =
+      this.configService.get<string>('BYTEBOT_DESKTOP_API_TOKEN') ?? '';
+    this.socket = io(baseUrl, {
+      transports: ['websocket'],
+      auth: { token },
+      extraHeaders: { Authorization: `Bearer ${token}` },
+    });
 
     this.socket.on('connect', () => {
       this.logger.log('Input socket connected');
