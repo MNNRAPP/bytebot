@@ -280,7 +280,7 @@ export class ComputerUseService {
     };
 
     if (action.application === 'desktop') {
-      spawnAndForget('sudo', ['-u', 'user', 'wmctrl', '-k', 'on']);
+      spawnAndForget('wmctrl', ['-k', 'on']);
       return;
     }
 
@@ -307,7 +307,7 @@ export class ComputerUseService {
     let appOpen = false;
     try {
       const { stdout } = await execAsync(
-        `sudo -u user wmctrl -lx | grep ${processMap[action.application]}`,
+        `wmctrl -lx | grep ${processMap[action.application]}`,
         { timeout: 5000 }, // 5 second timeout
       );
       appOpen = stdout.trim().length > 0;
@@ -323,20 +323,10 @@ export class ComputerUseService {
       this.logger.log(`Application ${action.application} is already open`);
 
       // Fire and forget - activate window
-      spawnAndForget('sudo', [
-        '-u',
-        'user',
-        'wmctrl',
-        '-x',
-        '-a',
-        processMap[action.application],
-      ]);
+      spawnAndForget('wmctrl', ['-x', '-a', processMap[action.application]]);
 
       // Fire and forget - maximize window
-      spawnAndForget('sudo', [
-        '-u',
-        'user',
-        'wmctrl',
+      spawnAndForget('wmctrl', [
         '-x',
         '-r',
         processMap[action.application],
@@ -348,12 +338,7 @@ export class ComputerUseService {
     }
 
     // application is not open, open it - fire and forget
-    spawnAndForget('sudo', [
-      '-u',
-      'user',
-      'nohup',
-      commandMap[action.application],
-    ]);
+    spawnAndForget('nohup', [commandMap[action.application]]);
 
     this.logger.log(`Application ${action.application} launched`);
 
@@ -365,8 +350,6 @@ export class ComputerUseService {
     action: WriteFileAction,
   ): Promise<{ success: boolean; message: string }> {
     try {
-      const execAsync = promisify(exec);
-
       // Decode base64 data
       const buffer = Buffer.from(action.data, 'base64');
 
@@ -376,31 +359,8 @@ export class ComputerUseService {
         targetPath = path.join('/home/user/Desktop', targetPath);
       }
 
-      // Ensure directory exists using sudo
-      const dir = path.dirname(targetPath);
-      try {
-        await execAsync(`sudo mkdir -p "${dir}"`);
-      } catch (error) {
-        // Directory might already exist, which is fine
-        this.logger.debug(`Directory creation: ${error.message}`);
-      }
-
-      // Write to a temporary file first
-      const tempFile = `/tmp/bytebot_temp_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-      await fs.writeFile(tempFile, buffer);
-
-      // Move the file to the target location using sudo
-      try {
-        await execAsync(`sudo cp "${tempFile}" "${targetPath}"`);
-        await execAsync(`sudo chown user:user "${targetPath}"`);
-        await execAsync(`sudo chmod 644 "${targetPath}"`);
-        // Clean up temp file
-        await fs.unlink(tempFile).catch(() => {});
-      } catch (error) {
-        // Clean up temp file on error
-        await fs.unlink(tempFile).catch(() => {});
-        throw error;
-      }
+      await fs.mkdir(path.dirname(targetPath), { recursive: true });
+      await fs.writeFile(targetPath, buffer, { mode: 0o644 });
 
       this.logger.log(`File written successfully to: ${targetPath}`);
       return {
@@ -425,77 +385,53 @@ export class ComputerUseService {
     message?: string;
   }> {
     try {
-      const execAsync = promisify(exec);
-
       // Resolve path - if relative, make it relative to user's home directory
       let targetPath = action.path;
       if (!path.isAbsolute(targetPath)) {
         targetPath = path.join('/home/user/Desktop', targetPath);
       }
 
-      // Copy file to temp location using sudo to read it
-      const tempFile = `/tmp/bytebot_read_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+      const buffer = await fs.readFile(targetPath);
+      const fileSize = buffer.length;
 
-      try {
-        // Copy the file to a temporary location we can read
-        await execAsync(`sudo cp "${targetPath}" "${tempFile}"`);
-        await execAsync(`sudo chmod 644 "${tempFile}"`);
+      // Convert to base64
+      const base64Data = buffer.toString('base64');
 
-        // Read file as buffer from temp location
-        const buffer = await fs.readFile(tempFile);
+      // Extract filename from path
+      const fileName = path.basename(targetPath);
 
-        // Get file stats for size using sudo
-        const { stdout: statOutput } = await execAsync(
-          `sudo stat -c "%s" "${targetPath}"`,
-        );
-        const fileSize = parseInt(statOutput.trim(), 10);
+      // Determine media type based on file extension
+      const ext = path.extname(targetPath).toLowerCase().slice(1);
+      const mimeTypes: Record<string, string> = {
+        pdf: 'application/pdf',
+        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        doc: 'application/msword',
+        txt: 'text/plain',
+        html: 'text/html',
+        json: 'application/json',
+        xml: 'text/xml',
+        csv: 'text/csv',
+        rtf: 'application/rtf',
+        odt: 'application/vnd.oasis.opendocument.text',
+        epub: 'application/epub+zip',
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        webp: 'image/webp',
+        gif: 'image/gif',
+        svg: 'image/svg+xml',
+      };
 
-        // Clean up temp file
-        await fs.unlink(tempFile).catch(() => {});
+      const mediaType = mimeTypes[ext] || 'application/octet-stream';
 
-        // Convert to base64
-        const base64Data = buffer.toString('base64');
-
-        // Extract filename from path
-        const fileName = path.basename(targetPath);
-
-        // Determine media type based on file extension
-        const ext = path.extname(targetPath).toLowerCase().slice(1);
-        const mimeTypes: Record<string, string> = {
-          pdf: 'application/pdf',
-          docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          doc: 'application/msword',
-          txt: 'text/plain',
-          html: 'text/html',
-          json: 'application/json',
-          xml: 'text/xml',
-          csv: 'text/csv',
-          rtf: 'application/rtf',
-          odt: 'application/vnd.oasis.opendocument.text',
-          epub: 'application/epub+zip',
-          png: 'image/png',
-          jpg: 'image/jpeg',
-          jpeg: 'image/jpeg',
-          webp: 'image/webp',
-          gif: 'image/gif',
-          svg: 'image/svg+xml',
-        };
-
-        const mediaType = mimeTypes[ext] || 'application/octet-stream';
-
-        this.logger.log(`File read successfully from: ${targetPath}`);
-        return {
-          success: true,
-          data: base64Data,
-          name: fileName,
-          size: fileSize,
-          mediaType: mediaType,
-        };
-      } catch (error) {
-        // Clean up temp file on error
-        await fs.unlink(tempFile).catch(() => {});
-        throw error;
-      }
+      this.logger.log(`File read successfully from: ${targetPath}`);
+      return {
+        success: true,
+        data: base64Data,
+        name: fileName,
+        size: fileSize,
+        mediaType: mediaType,
+      };
     } catch (error) {
       this.logger.error(`Error reading file: ${error.message}`, error.stack);
       return {
