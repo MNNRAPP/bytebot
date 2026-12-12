@@ -31,13 +31,6 @@ spec:
                 name: bytebot-ui
                 port:
                   number: 9992
-          - path: /api
-            pathType: Prefix
-            backend:
-              service:
-                name: bytebot-agent
-                port:
-                  number: 9991
           - path: /vnc
             pathType: Prefix
             backend:

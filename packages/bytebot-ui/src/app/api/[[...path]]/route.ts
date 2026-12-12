@@ -1,4 +1,9 @@
 import { NextRequest } from "next/server";
+import {
+  agentAuthorizationHeader,
+  BASIC_AUTH_CHALLENGE,
+  isAuthorizedUiRequest,
+} from "@/lib/auth";
 
 /* -------------------------------------------------------------------- */
 /* generic proxy helper                                                 */
@@ -10,12 +15,14 @@ async function proxy(req: NextRequest, path: string[]): Promise<Response> {
 
   // Extract cookies from the incoming request
   const cookies = req.headers.get("cookie");
+  const authorization = agentAuthorizationHeader();
 
   const init: RequestInit = {
     method: req.method,
     headers: {
       "Content-Type": "application/json",
       ...(cookies && { Cookie: cookies }),
+      ...(authorization && { Authorization: authorization }),
     },
     body:
       req.method === "GET" || req.method === "HEAD"
@@ -51,6 +58,15 @@ async function proxy(req: NextRequest, path: string[]): Promise<Response> {
 type PathParams = Promise<{ path?: string[] }>; // <- Promise is the key
 
 async function handler(req: NextRequest, { params }: { params: PathParams }) {
+  if (!isAuthorizedUiRequest((name) => req.headers.get(name))) {
+    return new Response(JSON.stringify({ message: "Unauthorized" }), {
+      status: 401,
+      headers: {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": BASIC_AUTH_CHALLENGE,
+      },
+    });
+  }
   const { path } = await params;
   return proxy(req, path ?? []);
 }
