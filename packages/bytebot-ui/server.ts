@@ -4,6 +4,11 @@ import { createProxyServer } from "http-proxy";
 import next from "next";
 import { createServer } from "http";
 import dotenv from "dotenv";
+import {
+  agentAuthorizationHeader,
+  BASIC_AUTH_CHALLENGE,
+  isAuthorizedUiRequest,
+} from "./src/lib/auth";
 
 // Load environment variables
 dotenv.config();
@@ -29,11 +34,26 @@ app
     const expressApp = express();
     const server = createServer(expressApp);
 
+    const agentAuthorization = agentAuthorizationHeader();
+
     // WebSocket proxy for Socket.IO connections to backend
     const tasksProxy = createProxyMiddleware({
       target: BYTEBOT_AGENT_BASE_URL,
       ws: true,
       pathRewrite: { "^/api/proxy/tasks": "/socket.io" },
+      headers: agentAuthorization
+        ? { Authorization: agentAuthorization }
+        : undefined,
+    });
+
+    expressApp.use((req, res, nextMiddleware) => {
+      if (isAuthorizedUiRequest((name) => req.headers[name])) {
+        return nextMiddleware();
+      }
+      res
+        .status(401)
+        .set("WWW-Authenticate", BASIC_AUTH_CHALLENGE)
+        .send("Unauthorized");
     });
 
     // Apply HTTP proxies
@@ -55,6 +75,11 @@ app
 
     // Properly upgrade WebSocket connections
     server.on("upgrade", (request, socket, head) => {
+      if (!isAuthorizedUiRequest((name) => request.headers[name])) {
+        socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+        return;
+      }
+
       const { pathname } = new URL(
         request.url!,
         `http://${request.headers.host}`,
