@@ -12,11 +12,12 @@ services:
     container_name: bytebot-desktop
     restart: unless-stopped
     hostname: computer
-    privileged: true
     ports:
-      - "9990:9990" # bytebotd service & noVNC
+      - "127.0.0.1:9990:9990" # bytebotd service & noVNC
     environment:
       - DISPLAY=:0
+      - BYTEBOT_DESKTOP_API_TOKEN=${BYTEBOT_DESKTOP_API_TOKEN:?Set BYTEBOT_DESKTOP_API_TOKEN in docker/.env}
+      - BYTEBOT_UI_ORIGIN=${BYTEBOT_UI_ORIGIN:-http://localhost:9992}
     networks:
       - bytebot-network
 
@@ -46,6 +47,7 @@ services:
     environment:
       - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/bytebotdb}
       - BYTEBOT_DESKTOP_BASE_URL=${BYTEBOT_DESKTOP_BASE_URL:-http://bytebot-desktop:9990}
+      - BYTEBOT_DESKTOP_API_TOKEN=${BYTEBOT_DESKTOP_API_TOKEN:?Set BYTEBOT_DESKTOP_API_TOKEN in docker/.env}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
     depends_on:
       - postgres
@@ -69,6 +71,7 @@ services:
       - NODE_ENV=production
       - BYTEBOT_AGENT_BASE_URL=${BYTEBOT_AGENT_BASE_URL:-http://bytebot-agent-cc:9991}
       - BYTEBOT_DESKTOP_VNC_URL=${BYTEBOT_DESKTOP_VNC_URL:-http://bytebot-desktop:9990/websockify}
+      - BYTEBOT_DESKTOP_API_TOKEN=${BYTEBOT_DESKTOP_API_TOKEN:?Set BYTEBOT_DESKTOP_API_TOKEN in docker/.env}
     depends_on:
       - bytebot-agent-cc
     networks:
