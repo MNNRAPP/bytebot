@@ -60,7 +60,15 @@ Create the name of the service account to use
 {{- end }}
 
 {{/*
-Create a default database URL
+Name of the Secret that holds the database URL
+*/}}
+{{- define "bytebot-agent.databaseSecretName" -}}
+{{- printf "%s-database" (include "bytebot-agent.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+Create a default database URL. It contains the password, so render it only
+into a Secret, never into the pod spec.
 */}}
 {{- define "bytebot-agent.databaseUrl" -}}
 {{- if .Values.postgresql.enabled }}
