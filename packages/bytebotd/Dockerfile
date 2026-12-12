@@ -233,7 +233,7 @@ RUN mkdir -p /home/user/Desktop && \
     cp -f /usr/share/applications/code.desktop /home/user/Desktop/ && \
     cp -f /usr/share/applications/terminal.desktop /home/user/Desktop/ && \
     chmod +x /home/user/Desktop/*.desktop && \
-    chown user:user /home/user/Desktop/*.desktop
+    chown user:user /home/user/Desktop /home/user/Desktop/*.desktop
 
 RUN mkdir -p /home/user/.config /home/user/.local/share /home/user/.cache \
     && chown -R user:user /home/user/.config /home/user/.local /home/user/.cache
