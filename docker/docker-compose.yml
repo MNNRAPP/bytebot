@@ -24,10 +24,8 @@ services:
     image: postgres:16-alpine
     container_name: bytebot-postgres
     restart: unless-stopped
-    ports:
-      - "5432:5432"
     environment:
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in docker/.env to a random value}
       - POSTGRES_USER=postgres
       - POSTGRES_DB=bytebotdb
     networks:
@@ -45,8 +43,15 @@ services:
     restart: unless-stopped
     ports:
       - "9991:9991"
+    # The password is only known at install time, so the connection string is
+    # assembled in the container from POSTGRES_PASSWORD unless DATABASE_URL is set.
+    command:
+      - sh
+      - -c
+      - 'export DATABASE_URL="$${DATABASE_URL:-postgresql://postgres:$${POSTGRES_PASSWORD}@postgres:5432/bytebotdb}" && exec npm run start:prod'
     environment:
-      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/bytebotdb}
+      - DATABASE_URL=${DATABASE_URL:-}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in docker/.env to a random value}
       - BYTEBOT_DESKTOP_BASE_URL=${BYTEBOT_DESKTOP_BASE_URL:-http://bytebot-desktop:9990}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}

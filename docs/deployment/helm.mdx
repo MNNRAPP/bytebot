@@ -42,9 +42,13 @@ Helm provides a simple way to deploy Bytebot on Kubernetes clusters.
   
   <Step title="Install Bytebot">
     ```bash
+    # Use a unique database password
+    DB_PASSWORD=$(openssl rand -hex 32)
     helm install bytebot ./helm \
       --namespace bytebot \
       --create-namespace \
+      --set postgresql.auth.password="$DB_PASSWORD" \
+      --set bytebot-agent.externalDatabase.password="$DB_PASSWORD" \
       -f values.yaml
     ```
   </Step>
@@ -217,8 +221,12 @@ kubectl delete namespace bytebot
     For centralized LLM management, use the included LiteLLM proxy:
     
     ```bash
+    # Use a unique database password
+    DB_PASSWORD=$(openssl rand -hex 32)
     helm install bytebot ./helm \
       -f values-proxy.yaml \
+      --set postgresql.auth.password="$DB_PASSWORD" \
+      --set bytebot-agent.externalDatabase.password="$DB_PASSWORD" \
       --namespace bytebot \
       --create-namespace \
       --set bytebot-llm-proxy.env.ANTHROPIC_API_KEY="your-key"
