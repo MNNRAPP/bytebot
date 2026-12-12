@@ -38,11 +38,4 @@ spec:
                 name: bytebot-agent
                 port:
                   number: 9991
-          - path: /vnc
-            pathType: Prefix
-            backend:
-              service:
-                name: bytebot-desktop
-                port:
-                  number: 9990
 {{- end }}

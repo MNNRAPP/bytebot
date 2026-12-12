@@ -14,9 +14,10 @@ services:
     hostname: computer
     privileged: true
     ports:
-      - "9990:9990" # bytebotd service & noVNC
+      - "127.0.0.1:9990:9990" # bytebotd service & noVNC
     environment:
       - DISPLAY=:0
+      - BYTEBOT_VNC_PASSWORD=${BYTEBOT_VNC_PASSWORD}
     networks:
       - bytebot-network
 
@@ -84,6 +85,7 @@ services:
       - NODE_ENV=production
       - BYTEBOT_AGENT_BASE_URL=${BYTEBOT_AGENT_BASE_URL:-http://bytebot-agent:9991}
       - BYTEBOT_DESKTOP_VNC_URL=${BYTEBOT_DESKTOP_VNC_URL:-http://bytebot-desktop:9990/websockify}
+      - BYTEBOT_VNC_PASSWORD=${BYTEBOT_VNC_PASSWORD}
     depends_on:
       - bytebot-agent
     networks:

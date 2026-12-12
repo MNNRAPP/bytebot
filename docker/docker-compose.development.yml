@@ -19,9 +19,10 @@ services:
     hostname: computer
     privileged: true
     ports:
-      - "9990:9990" # bytebotd service & noVNC
+      - "127.0.0.1:9990:9990" # bytebotd service & noVNC
     environment:
       - DISPLAY=:0
+      - BYTEBOT_VNC_PASSWORD=${BYTEBOT_VNC_PASSWORD}
     networks:
       - bytebot-network
 
